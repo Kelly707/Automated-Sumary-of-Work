@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>工作记录 · 周报助手</title>
+<style>
+:root {
+  --bg: #f8f9fb;
+  --card: #fff;
+  --border: #e5e7eb;
+  --border-light: #f3f4f6;
+  --text: #1f2937;
+  --text2: #6b7280;
+  --text3: #9ca3af;
+  --primary: #1d4ed8;
+  --primary-light: #eff6ff;
+  --primary-border: #bfdbfe;
+  --green: #059669;
+  --red: #ef4444;
+  --purple: #7c3aed;
+  --purple-light: #f5f3ff;
+  --purple-border: #ddd6fe;
+  --radius: 10px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+button { font-family:inherit; cursor:pointer; }
+input,textarea,select { font-family:inherit; }
+@keyframes spin { to { transform:rotate(360deg) } }
+@keyframes fadeIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
+
+/* ─── Auth ─── */
+.auth-wrap { display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px; background:linear-gradient(135deg,#0f172a,#1e3a5f,#1d4ed8); }
+.auth-box { background:#fff; border-radius:16px; padding:36px 32px; width:100%; max-width:380px; box-shadow:0 20px 60px rgba(0,0,0,.2); }
+.auth-title { font-size:22px; font-weight:700; text-align:center; margin-bottom:4px; color:#0f172a; }
+.auth-sub { font-size:13px; color:var(--text2); text-align:center; margin-bottom:24px; }
+.auth-field { margin-bottom:14px; }
+.auth-field label { display:block; font-size:12px; font-weight:600; color:var(--text2); margin-bottom:4px; }
+.auth-field input { width:100%; padding:10px 12px; border:1.5px solid var(--border); border-radius:8px; font-size:14px; outline:none; transition:border .2s; }
+.auth-field input:focus { border-color:var(--primary); }
+.auth-btn { width:100%; padding:12px; border:none; border-radius:10px; background:var(--primary); color:#fff; font-size:15px; font-weight:600; margin-top:8px; }
+.auth-btn:disabled { opacity:.5; }
+.auth-switch { text-align:center; margin-top:16px; font-size:13px; color:var(--text2); }
+.auth-switch a { color:var(--primary); cursor:pointer; text-decoration:none; font-weight:600; }
+.auth-error { color:var(--red); font-size:13px; text-align:center; margin-top:8px; animation:fadeIn .3s; }
+
+/* ─── Layout ─── */
+.app { max-width:680px; margin:0 auto; min-height:100vh; }
+.header { background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 50%,#1d4ed8 100%); padding:18px 20px 12px; color:#fff; display:flex; justify-content:space-between; align-items:flex-start; }
+.header h1 { font-size:19px; font-weight:700; letter-spacing:.5px; }
+.header p { font-size:12px; opacity:.7; margin-top:3px; }
+.header-right { display:flex; align-items:center; gap:10px; }
+.header-user { font-size:12px; opacity:.85; }
+.logout-btn { background:rgba(255,255,255,.15); border:none; color:#fff; font-size:12px; padding:5px 12px; border-radius:6px; }
+.tab-bar { display:flex; background:var(--card); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:20; }
+.tab-bar button { flex:1; display:flex; flex-direction:column; align-items:center; gap:1px; padding:10px 2px; border:none; background:none; color:var(--text3); border-bottom:2.5px solid transparent; transition:all .15s; font-size:11px; }
+.tab-bar button.active { color:var(--primary); font-weight:600; border-bottom-color:var(--primary); }
+.tab-bar button span.icon { font-size:15px; }
+.body { padding:14px 14px 40px; }
+
+/* ─── Shared ─── */
+.label { font-size:12px; font-weight:600; color:var(--text2); }
+.sec-label { font-size:11px; font-weight:700; color:#94a3b8; letter-spacing:.5px; margin-bottom:4px; margin-top:6px; }
+.pill { display:inline-block; padding:6px 14px; border-radius:20px; border:1.5px solid var(--border); background:var(--card); font-size:12px; cursor:pointer; transition:all .15s; color:var(--text); white-space:nowrap; }
+.pill.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.pill.purple.active { background:var(--purple); color:#fff; border-color:var(--purple); }
+.input { padding:7px 10px; border-radius:8px; border:1px solid var(--border); font-size:13px; outline:none; width:100%; }
+.input:focus { border-color:var(--primary); }
+.textarea { padding:8px 10px; border-radius:8px; border:1px solid var(--border); font-size:13px; outline:none; resize:vertical; line-height:1.6; width:100%; }
+.btn-primary { display:block; width:100%; padding:12px; border:none; border-radius:var(--radius); background:var(--primary); color:#fff; font-size:14px; font-weight:600; text-align:center; }
+.btn-primary:disabled { opacity:.45; }
+.btn-primary.purple { background:var(--purple); }
+.btn-primary.dark { background:#374151; }
+.btn-primary.red { background:var(--red); }
+.card { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); padding:12px 14px; }
+.card2 { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); overflow:hidden; }
+.empty { text-align:center; padding:40px 20px; color:var(--text3); }
+.empty span { font-size:36px; display:block; margin-bottom:8px; }
+.flash { text-align:center; font-size:13px; color:var(--green); font-weight:600; animation:fadeIn .3s; }
+.client-tag { display:inline-block; background:var(--primary-light); color:var(--primary); padding:1px 5px; border-radius:4px; font-size:11px; margin-right:4px; font-weight:500; }
+.act-btn { background:none; border:none; font-size:14px; cursor:pointer; color:var(--text3); padding:3px 5px; border-radius:4px; }
+.act-btn.del { color:var(--red); }
+.sm-btn { border:none; border-radius:6px; padding:6px 12px; cursor:pointer; font-size:12px; font-weight:500; }
+.sm-btn.ok { background:var(--primary); color:#fff; }
+.sm-btn.no { background:#f3f4f6; color:var(--text2); }
+
+/* ─── Week Nav ─── */
+.week-nav { display:flex; justify-content:space-between; align-items:center; padding:6px 0; margin-bottom:8px; }
+.week-nav button { background:var(--card); border:1px solid var(--border); border-radius:6px; padding:5px 12px; font-size:12px; color:var(--text); }
+.week-nav button:disabled { opacity:.4; cursor:default; }
+.week-nav .week-label { font-size:14px; font-weight:600; }
+
+/* ─── Selected Cat ─── */
+.selected-cat { font-size:13px; background:var(--primary-light); border:1px solid var(--primary-border); border-radius:8px; padding:8px 12px; line-height:1.5; }
+
+/* ─── List ─── */
+.list-section { background:var(--card); border-radius:var(--radius); border:1px solid var(--border); margin-bottom:12px; overflow:hidden; }
+.list-sec-head { padding:10px 12px; background:#f1f5f9; font-weight:600; font-size:13px; color:#334155; border-bottom:1px solid var(--border); }
+.list-cat-name { font-size:12px; font-weight:600; color:var(--text2); padding:6px 12px 2px; }
+.list-item { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; border-bottom:1px solid #f9fafb; gap:6px; }
+
+/* ─── Report ─── */
+.report-box { background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:16px; overflow:auto; max-height:500px; }
+.report-pre { margin:0; font-family:'Noto Sans SC','PingFang SC',monospace; font-size:13px; line-height:1.8; white-space:pre-wrap; word-break:break-word; color:var(--text); }
+.copy-btn { padding:11px 28px; border-radius:var(--radius); border:none; background:var(--green); color:#fff; font-size:14px; font-weight:600; }
+.copy-btn.purple { background:var(--purple); }
+
+/* ─── Summary ─── */
+.summary-intro { display:flex; gap:12px; align-items:flex-start; background:linear-gradient(135deg,var(--purple-light),#ede9fe); border:1px solid var(--purple-border); border-radius:12px; padding:16px; }
+.summary-intro .icon { font-size:32px; }
+.summary-intro .title { font-weight:700; font-size:15px; color:#5b21b6; }
+.summary-intro .desc { font-size:12px; color:var(--text2); margin-top:3px; line-height:1.5; }
+.spinner-inline { display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,.3); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; vertical-align:middle; margin-right:6px; }
+
+/* ─── Settings ─── */
+.settings-sec-head { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; cursor:pointer; }
+.settings-cat-row { display:flex; align-items:center; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f9fafb; gap:6px; }
+.add-cat-btn { width:100%; margin-top:8px; padding:7px; background:none; border:1.5px dashed var(--border); border-radius:8px; font-size:12px; color:var(--text2); }
+
+/* ─── Responsive ─── */
+@media (max-width:480px) {
+  .header h1 { font-size:17px; }
+  .body { padding:10px 10px 32px; }
+  .auth-box { padding:28px 20px; }
+}
+
+.hidden { display:none !important; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ AUTH SCREEN ═══════════════ -->
+<div id="authScreen" class="auth-wrap">
+  <div class="auth-box">
+    <h2 class="auth-title">工作记录 · 周报助手</h2>
+    <p class="auth-sub" id="authSubtitle">登录以开始记录</p>
+    <div id="authForm">
+      <div class="auth-field hidden" id="nameField">
+        <label>姓名</label>
+        <input id="regName" placeholder="你的真实姓名" autocomplete="name">
+      </div>
+      <div class="auth-field">
+        <label>用户名</label>
+        <input id="authUser" placeholder="请输入用户名" autocomplete="username">
+      </div>
+      <div class="auth-field">
+        <label>密码</label>
+        <input id="authPass" type="password" placeholder="请输入密码" autocomplete="current-password">
+      </div>
+      <button class="auth-btn" id="authBtn" onclick="handleAuth()">登 录</button>
+      <div class="auth-error hidden" id="authError"></div>
+      <div class="auth-switch">
+        <span id="authSwitchText">还没有账号？</span>
+        <a id="authSwitchLink" onclick="toggleAuthMode()">注册</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ MAIN APP ═══════════════ -->
+<div id="appScreen" class="app hidden">
+  <div class="header">
+    <div>
+      <h1>工作记录 · 周报助手</h1>
+      <p>随手记录 → 一键周报 → 智能总结</p>
+    </div>
+    <div class="header-right">
+      <span class="header-user" id="displayUser"></span>
+      <button class="logout-btn" onclick="logout()">退出</button>
+    </div>
+  </div>
+  <div class="tab-bar" id="tabBar">
+    <button class="active" data-tab="log"><span class="icon">📥</span>记录</button>
+    <button data-tab="list"><span class="icon">📑</span>明细</button>
+    <button data-tab="report"><span class="icon">📊</span>周报</button>
+    <button data-tab="summary"><span class="icon">🤖</span>总结</button>
+    <button data-tab="settings"><span class="icon">⚙️</span>设置</button>
+  </div>
+  <div class="body">
+    <!-- TAB: LOG -->
+    <div id="tab-log" class="tab-content"></div>
+    <!-- TAB: LIST -->
+    <div id="tab-list" class="tab-content hidden"></div>
+    <!-- TAB: REPORT -->
+    <div id="tab-report" class="tab-content hidden"></div>
+    <!-- TAB: SUMMARY -->
+    <div id="tab-summary" class="tab-content hidden"></div>
+    <!-- TAB: SETTINGS -->
+    <div id="tab-settings" class="tab-content hidden"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let token = localStorage.getItem('wl_token') || '';
+let currentUser = null;
+let template = [];
+let entries = [];
+let activeTab = 'log';
+let isRegister = false;
+
+// Tab-specific state
+let logCatId = '';
+let logDate = todayStr();
+let listWeekOff = 0;
+let reportWeekOff = 0;
+let summaryRange = 'quarter';
+let summaryResult = '';
+let settingsExpanded = null;
+
+const CN = ['一','二','三','四','五','六','七','八','九','十','十一','十二'];
+const WD = ['周日','周一','周二','周三','周四','周五','周六'];
+
+// ═══════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════
+function todayStr() { return fmtDate(new Date()); }
+function fmtDate(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function fmtDateCN(s) { const d=new Date(s+'T00:00:00'); return `${d.getMonth()+1}月${d.getDate()}日(${WD[d.getDay()]})`; }
+function getWeek(off=0) {
+  const d=new Date(); d.setDate(d.getDate()+off*7);
+  const day=d.getDay(); const diff=day===0?-6:1-day;
+  const mon=new Date(d); mon.setDate(d.getDate()+diff); mon.setHours(0,0,0,0);
+  const sun=new Date(mon); sun.setDate(mon.getDate()+6); sun.setHours(23,59,59,999);
+  return {start:mon, end:sun};
+}
+function weekLabel(s,e) { return `${s.getMonth()+1}.${s.getDate()} – ${e.getMonth()+1}.${e.getDate()}`; }
+function esc(s) { const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+function allCats() { return template.flatMap(s=>s.categories.map(c=>({...c,sectionTitle:s.title,sectionId:s.id}))); }
+function uid() { return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+// ═══════════════════════════════════════
+// API
+// ═══════════════════════════════════════
+async function api(path, opts={}) {
+  const headers = { 'Content-Type':'application/json' };
+  if (token) headers['Authorization'] = 'Bearer '+token;
+  const res = await fetch(path, { ...opts, headers, body:opts.body?JSON.stringify(opts.body):undefined });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || '请求失败');
+  return data;
+}
+
+// ═══════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════
+function toggleAuthMode() {
+  isRegister = !isRegister;
+  document.getElementById('nameField').classList.toggle('hidden', !isRegister);
+  document.getElementById('authBtn').textContent = isRegister ? '注 册' : '登 录';
+  document.getElementById('authSubtitle').textContent = isRegister ? '创建新账号' : '登录以开始记录';
+  document.getElementById('authSwitchText').textContent = isRegister ? '已有账号？' : '还没有账号？';
+  document.getElementById('authSwitchLink').textContent = isRegister ? '登录' : '注册';
+  document.getElementById('authError').classList.add('hidden');
+}
+
+async function handleAuth() {
+  const username = document.getElementById('authUser').value.trim();
+  const password = document.getElementById('authPass').value;
+  const errEl = document.getElementById('authError');
+  errEl.classList.add('hidden');
+
+  try {
+    if (isRegister) {
+      const displayName = document.getElementById('regName').value.trim();
+      if (!displayName) throw new Error('请填写姓名');
+      const data = await api('/api/auth/register', { method:'POST', body:{ username, password, displayName }});
+      token = data.token;
+      currentUser = data.user;
+    } else {
+      const data = await api('/api/auth/login', { method:'POST', body:{ username, password }});
+      token = data.token;
+      currentUser = data.user;
+    }
+    localStorage.setItem('wl_token', token);
+    await initApp();
+  } catch(e) {
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  }
+}
+
+function logout() {
+  token = '';
+  currentUser = null;
+  localStorage.removeItem('wl_token');
+  document.getElementById('authScreen').classList.remove('hidden');
+  document.getElementById('appScreen').classList.add('hidden');
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+async function initApp() {
+  try {
+    const me = await api('/api/auth/me');
+    currentUser = me.user;
+  } catch {
+    logout(); return;
+  }
+
+  const [tplData, entData] = await Promise.all([
+    api('/api/template'),
+    api('/api/entries'),
+  ]);
+  template = tplData.template;
+  entries = entData.entries;
+  if (!logCatId && template[0]?.categories[0]) logCatId = template[0].categories[0].id;
+
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.remove('hidden');
+  document.getElementById('displayUser').textContent = currentUser.display_name || currentUser.username;
+
+  // Tab click handlers
+  document.querySelectorAll('#tabBar button').forEach(btn => {
+    btn.onclick = () => switchTab(btn.dataset.tab);
+  });
+
+  // Enter key for auth
+  document.querySelectorAll('#authForm input').forEach(input => {
+    input.onkeydown = e => { if(e.key==='Enter') handleAuth(); };
+  });
+
+  renderCurrentTab();
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('#tabBar button').forEach(b => b.classList.toggle('active', b.dataset.tab===tab));
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  document.getElementById('tab-'+tab).classList.remove('hidden');
+  renderCurrentTab();
+}
+
+function renderCurrentTab() {
+  if (activeTab==='log') renderLog();
+  else if (activeTab==='list') renderList();
+  else if (activeTab==='report') renderReport();
+  else if (activeTab==='summary') renderSummary();
+  else if (activeTab==='settings') renderSettings();
+}
+
+// ═══════════════════════════════════════
+// TAB: LOG
+// ═══════════════════════════════════════
+function renderLog() {
+  const el = document.getElementById('tab-log');
+  const cats = allCats();
+  const activeCat = cats.find(c=>c.id===logCatId);
+  const recent = entries.slice(0,5);
+
+  let html = `<div style="display:flex;flex-direction:column;gap:14px">`;
+  html += `<div class="label">选择记录板块</div>`;
+  template.forEach(sec => {
+    html += `<div><div class="sec-label">${esc(sec.title)}</div><div style="display:flex;flex-wrap:wrap;gap:6px">`;
+    sec.categories.forEach(c => {
+      const label = c.group ? `${c.group}·${c.name}` : (c.name.length>10 ? c.name.slice(0,10)+'…' : c.name);
+      html += `<button class="pill ${logCatId===c.id?'active':''}" onclick="logCatId='${c.id}';renderLog()">${esc(label)}</button>`;
+    });
+    html += `</div></div>`;
+  });
+
+  if (activeCat) {
+    html += `<div class="selected-cat"><b>当前板块：</b>${activeCat.group?esc(activeCat.group)+' · ':''}${esc(activeCat.name)}`;
+    if (activeCat.hint) html += ` <span style="color:var(--text2)">— ${esc(activeCat.hint)}</span>`;
+    html += `</div>`;
+  }
+
+  html += `<div style="display:flex;gap:10px;flex-wrap:wrap">
+    <div style="display:flex;flex-direction:column;gap:3px">
+      <label class="label">日期</label>
+      <input class="input" type="date" id="logDateInput" value="${logDate}" style="width:155px" onchange="logDate=this.value">
+    </div>
+    <div style="flex:1;min-width:140px;display:flex;flex-direction:column;gap:3px">
+      <label class="label">客户 / 项目（可选）</label>
+      <input class="input" id="logClient" placeholder="如：华为、比亚迪…">
+    </div>
+  </div>`;
+
+  html += `<div style="display:flex;flex-direction:column;gap:3px">
+    <label class="label">工作内容</label>
+    <textarea class="textarea" id="logText" rows="3" placeholder="简要记录本次工作内容…"></textarea>
+  </div>`;
+  html += `<button class="btn-primary" id="logAddBtn" onclick="addEntry()">＋ 添加记录</button>`;
+  html += `<div id="logFlash" class="flash hidden">✓ 记录已添加</div>`;
+  html += `<p style="text-align:center;font-size:11px;color:#aaa">Ctrl/Cmd + Enter 快捷添加</p>`;
+
+  if (recent.length > 0) {
+    html += `<div class="card"><div class="label" style="margin-bottom:8px">最近 5 条记录</div>`;
+    recent.forEach(e => {
+      const cat = cats.find(c=>c.id===e.category_id);
+      const catName = cat ? (cat.name.length>6?cat.name.slice(0,6)+'…':cat.name) : '…';
+      html += `<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--border-light);font-size:12px">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--primary);flex-shrink:0"></span>
+        <span style="color:var(--text3);flex-shrink:0;font-size:11px">${fmtDateCN(e.date)}</span>
+        <span style="color:var(--text2);flex-shrink:0">[${esc(catName)}]</span>
+        <span style="color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${e.client?esc(e.client)+' ':''}${esc(e.text)}</span>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  html += `</div>`;
+  el.innerHTML = html;
+
+  // Keyboard shortcut
+  const textarea = document.getElementById('logText');
+  if (textarea) textarea.onkeydown = e => { if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)) addEntry(); };
+}
+
+async function addEntry() {
+  const text = document.getElementById('logText')?.value?.trim();
+  const client = document.getElementById('logClient')?.value?.trim() || '';
+  if (!text) return;
+
+  try {
+    const data = await api('/api/entries', { method:'POST', body:{ categoryId:logCatId, text, client, date:logDate }});
+    entries.unshift(data.entry);
+    document.getElementById('logText').value = '';
+    document.getElementById('logClient').value = '';
+    const flash = document.getElementById('logFlash');
+    flash.classList.remove('hidden');
+    setTimeout(()=>flash.classList.add('hidden'), 1500);
+    renderLog();
+  } catch(e) { alert(e.message); }
+}
+
+// ═══════════════════════════════════════
+// TAB: LIST
+// ═══════════════════════════════════════
+function renderList() {
+  const el = document.getElementById('tab-list');
+  const week = getWeek(listWeekOff);
+  const we = entries.filter(e => { const d=new Date(e.date+'T00:00:00'); return d>=week.start&&d<=week.end; });
+
+  let html = `<div class="week-nav">
+    <button onclick="listWeekOff--;renderList()">◂ 上周</button>
+    <span class="week-label">${listWeekOff===0?'本周':''} ${weekLabel(week.start,week.end)}</span>
+    <button onclick="listWeekOff=Math.min(listWeekOff+1,0);renderList()" ${listWeekOff>=0?'disabled':''}>下周 ▸</button>
+  </div>`;
+  html += `<div style="font-size:13px;color:var(--text2);text-align:center;margin-bottom:14px">共 ${we.length} 条记录</div>`;
+
+  if (we.length===0) {
+    html += `<div class="empty"><span>📭</span><p>本周暂无记录</p></div>`;
+  } else {
+    template.forEach(sec => {
+      const se = we.filter(e=>sec.categories.some(c=>c.id===e.category_id));
+      if(se.length===0) return;
+      html += `<div class="list-section"><div class="list-sec-head">${esc(sec.title)}</div>`;
+      sec.categories.forEach(cat => {
+        const ce = se.filter(e=>e.category_id===cat.id).sort((a,b)=>a.date.localeCompare(b.date));
+        if(ce.length===0) return;
+        html += `<div class="list-cat-name">${cat.group?esc(cat.group)+'·':''}${esc(cat.name)} (${ce.length})</div>`;
+        ce.forEach(e => {
+          html += `<div class="list-item">
+            <div style="flex:1;min-width:0">
+              <div style="font-size:11px;color:var(--text3)">${fmtDateCN(e.date)}</div>
+              <div style="font-size:13px">${e.client?'<span class="client-tag">'+esc(e.client)+'</span>':''}${esc(e.text)}</div>
+            </div>
+            <div style="display:flex;gap:2px">
+              <button class="act-btn" onclick="editEntry(${e.id})">✎</button>
+              <button class="act-btn del" onclick="deleteEntry(${e.id})">✕</button>
+            </div>
+          </div>`;
+        });
+      });
+      html += `</div>`;
+    });
+  }
+  el.innerHTML = html;
+}
+
+async function deleteEntry(id) {
+  if(!confirm('确定删除这条记录？')) return;
+  try {
+    await api('/api/entries/'+id, {method:'DELETE'});
+    entries = entries.filter(e=>e.id!==id);
+    renderCurrentTab();
+  } catch(e) { alert(e.message); }
+}
+
+async function editEntry(id) {
+  const entry = entries.find(e=>e.id===id);
+  if(!entry) return;
+  const newText = prompt('编辑内容：', entry.text);
+  if(newText===null || !newText.trim()) return;
+  try {
+    const data = await api('/api/entries/'+id, {method:'PUT', body:{text:newText.trim(), client:entry.client}});
+    const idx = entries.findIndex(e=>e.id===id);
+    if(idx>=0) entries[idx] = data.entry;
+    renderCurrentTab();
+  } catch(e) { alert(e.message); }
+}
+
+// ═══════════════════════════════════════
+// TAB: REPORT
+// ═══════════════════════════════════════
+function renderReport() {
+  const el = document.getElementById('tab-report');
+  const week = getWeek(reportWeekOff);
+  const we = entries.filter(e => { const d=new Date(e.date+'T00:00:00'); return d>=week.start&&d<=week.end; });
+
+  let html = `<div class="week-nav">
+    <button onclick="reportWeekOff--;renderReport()">◂ 上周</button>
+    <span class="week-label">${reportWeekOff===0?'本周':''} ${weekLabel(week.start,week.end)}</span>
+    <button onclick="reportWeekOff=Math.min(reportWeekOff+1,0);renderReport()" ${reportWeekOff>=0?'disabled':''}>下周 ▸</button>
+  </div>`;
+
+  if (we.length===0) {
+    html += `<div class="empty"><span>📭</span><p>本周暂无记录，无法生成周报</p></div>`;
+  } else {
+    const report = generateReport(we, week);
+    html += `<div class="report-box"><pre class="report-pre">${esc(report)}</pre></div>`;
+    html += `<div style="display:flex;justify-content:center;margin-top:14px">
+      <button class="copy-btn" onclick="copyText(this, \`${btoa(encodeURIComponent(report))}\`)">📋 一键复制周报</button>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function generateReport(we, week) {
+  let r = `周报（${fmtDate(week.start)} ~ ${fmtDate(week.end)}）\n\n`;
+  template.forEach((sec,si) => {
+    r += `${CN[si]}、 ${sec.title}${sec.note?' ('+sec.note+')':''}\n\n`;
+    const ungrouped = sec.categories.filter(c=>!c.group);
+    const groups = {};
+    sec.categories.filter(c=>c.group).forEach(c => { if(!groups[c.group]) groups[c.group]=[]; groups[c.group].push(c); });
+    let idx = 1;
+    ungrouped.forEach(cat => {
+      r += `* ${idx}. ${cat.name}${cat.hint?'（'+cat.hint+'）':''}\n`;
+      const ce = we.filter(e=>e.category_id===cat.id).sort((a,b)=>a.date.localeCompare(b.date));
+      if(ce.length===0) r += `  （本周无更新）\n`;
+      else ce.forEach(e => { r += `  - ${fmtDateCN(e.date)} ${e.client?'['+e.client+'] ':''}${e.text}\n`; });
+      r += '\n'; idx++;
+    });
+    Object.entries(groups).forEach(([gName, cats]) => {
+      r += `* ${idx}. ${gName}\n`;
+      cats.forEach(cat => {
+        r += `   * ${cat.name}\n`;
+        const ce = we.filter(e=>e.category_id===cat.id).sort((a,b)=>a.date.localeCompare(b.date));
+        if(ce.length===0) r += `     （无）\n`;
+        else ce.forEach(e => { r += `     - ${e.client?'['+e.client+'] ':''}${e.text}\n`; });
+      });
+      r += '\n'; idx++;
+    });
+  });
+  return r.trimEnd();
+}
+
+function copyText(btn, encoded) {
+  const text = decodeURIComponent(atob(encoded));
+  navigator.clipboard.writeText(text).then(()=>{
+    btn.textContent='✓ 已复制到剪贴板';
+    setTimeout(()=>{btn.textContent='📋 一键复制周报'},2000);
+  });
+}
+
+// ═══════════════════════════════════════
+// TAB: SUMMARY
+// ═══════════════════════════════════════
+function renderSummary() {
+  const el = document.getElementById('tab-summary');
+  const rangeStart = getSummaryStart();
+  const re = entries.filter(e=>new Date(e.date+'T00:00:00')>=rangeStart).sort((a,b)=>a.date.localeCompare(b.date));
+  const rangeLabels = {month:'近1个月',quarter:'近3个月',half:'近半年',year:'近1年'};
+
+  let html = `<div style="display:flex;flex-direction:column;gap:14px">`;
+  html += `<div class="summary-intro"><span class="icon">🤖</span><div>
+    <div class="title">AI 智能工作总结</div>
+    <div class="desc">基于您的工作记录，AI 将分析并生成专业的阶段性工作总结，可直接用于半年/年度 Review。</div>
+  </div></div>`;
+
+  html += `<div class="label">选择时间范围</div><div style="display:flex;gap:8px;flex-wrap:wrap">`;
+  Object.entries(rangeLabels).forEach(([k,v])=>{
+    html += `<button class="pill ${summaryRange===k?'purple active':''}" onclick="summaryRange='${k}';summaryResult='';renderSummary()">${v}</button>`;
+  });
+  html += `</div>`;
+
+  html += `<div class="card" style="padding:10px 14px"><span style="font-size:13px">📊 该时段内共 <b style="color:var(--purple)">${re.length}</b> 条工作记录</span>`;
+  if(re.length>0) html += `<span style="font-size:12px;color:var(--text3);margin-left:8px">(${fmtDate(rangeStart)} ~ ${todayStr()})</span>`;
+  html += `</div>`;
+
+  html += `<button class="btn-primary purple" id="summaryGenBtn" onclick="generateSummary()" ${re.length===0?'disabled':''}>🚀 生成智能总结</button>`;
+  html += `<div id="summaryError" class="hidden" style="color:var(--red);font-size:13px;text-align:center"></div>`;
+
+  if (summaryResult) {
+    html += `<div class="report-box" style="max-height:500px;overflow:auto"><pre class="report-pre">${esc(summaryResult)}</pre></div>`;
+    html += `<div style="display:flex;justify-content:center;margin-top:14px">
+      <button class="copy-btn purple" onclick="copySummary(this)">📋 复制总结报告</button>
+    </div>`;
+  }
+  html += `</div>`;
+  el.innerHTML = html;
+}
+
+function getSummaryStart() {
+  const d = new Date();
+  if(summaryRange==='month') d.setMonth(d.getMonth()-1);
+  else if(summaryRange==='quarter') d.setMonth(d.getMonth()-3);
+  else if(summaryRange==='half') d.setMonth(d.getMonth()-6);
+  else d.setFullYear(d.getFullYear()-1);
+  return d;
+}
+
+async function generateSummary() {
+  const rangeStart = getSummaryStart();
+  const re = entries.filter(e=>new Date(e.date+'T00:00:00')>=rangeStart).sort((a,b)=>a.date.localeCompare(b.date));
+  if(re.length===0) return;
+
+  const btn = document.getElementById('summaryGenBtn');
+  const errEl = document.getElementById('summaryError');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-inline"></span>AI 正在分析中，请稍候…';
+  errEl.classList.add('hidden');
+
+  // Build data dump
+  const rangeLabel = {month:'近一个月',quarter:'近三个月',half:'近半年',year:'近一年'}[summaryRange];
+  let dump = `以下是一位ToB行业LED显示屏售前/行销岗位人员的工作记录。\n时间范围：${fmtDate(rangeStart)} 至 ${todayStr()}，共 ${re.length} 条记录。\n\n`;
+  template.forEach(sec=>{
+    const se = re.filter(e=>sec.categories.some(c=>c.id===e.category_id));
+    if(se.length===0) return;
+    dump += `【${sec.title}】\n`;
+    sec.categories.forEach(cat=>{
+      const ce = se.filter(e=>e.category_id===cat.id);
+      if(ce.length===0) return;
+      dump += `  ${cat.group?cat.group+'·':''}${cat.name} (${ce.length}条):\n`;
+      ce.forEach(e=>dump += `    ${e.date} ${e.client?'['+e.client+'] ':''}${e.text}\n`);
+    });
+    dump += '\n';
+  });
+
+  const prompt = `你是一位资深的ToB行业工作总结顾问。请根据以下工作记录，生成一份专业的${rangeLabel}工作总结报告。\n\n${dump}\n\n请按以下结构输出总结：\n\n一、总体工作概况\n二、核心业绩与亮点\n三、客户覆盖与维护分析\n四、问题与挑战\n五、产品与市场洞察\n六、改进方向与下阶段规划建议\n\n要求：用专业但易读的中文撰写，适当使用数据量化，这份总结应能直接用于半年/年度Review汇报。`;
+
+  try {
+    const data = await api('/api/summary', {method:'POST', body:{prompt}});
+    summaryResult = data.result;
+  } catch(e) {
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🚀 生成智能总结';
+  renderSummary();
+}
+
+function copySummary(btn) {
+  navigator.clipboard.writeText(summaryResult).then(()=>{
+    btn.textContent='✓ 已复制';
+    setTimeout(()=>{btn.textContent='📋 复制总结报告'},2000);
+  });
+}
+
+// ═══════════════════════════════════════
+// TAB: SETTINGS
+// ═══════════════════════════════════════
+function renderSettings() {
+  const el = document.getElementById('tab-settings');
+  let html = `<div style="display:flex;flex-direction:column;gap:12px">`;
+  html += `<div style="font-size:13px;color:var(--text2);line-height:1.6">自定义周报模板结构：可增删大类和板块，修改后即时生效。</div>`;
+
+  template.forEach((sec,si) => {
+    html += `<div class="card2">
+      <div class="settings-sec-head" onclick="settingsExpanded=settingsExpanded==='${sec.id}'?null:'${sec.id}';renderSettings()">
+        <span style="font-weight:700;font-size:14px;color:#1e3a5f">${CN[si]}、${esc(sec.title)}</span>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-size:12px;color:var(--text3);background:#f1f5f9;padding:2px 8px;border-radius:10px">${sec.categories.length} 板块</span>
+          <span style="color:var(--text3);font-size:12px">${settingsExpanded===sec.id?'▾':'▸'}</span>
+        </div>
+      </div>`;
+    if (settingsExpanded===sec.id) {
+      html += `<div style="padding:4px 14px 14px;border-top:1px solid var(--border-light)">`;
+      sec.categories.forEach((cat,ci) => {
+        html += `<div class="settings-cat-row">
+          <div style="flex:1;min-width:0">
+            <div style="font-size:13px">${ci+1}. ${cat.group?'<span style="color:var(--purple);font-size:12px">['+esc(cat.group)+']</span> ':''}${esc(cat.name)}</div>
+            ${cat.hint?'<div style="font-size:11px;color:var(--text3)">'+esc(cat.hint)+'</div>':''}
+          </div>
+          <button class="act-btn del" onclick="deleteCat('${sec.id}','${cat.id}')">✕</button>
+        </div>`;
+      });
+      html += `<button class="add-cat-btn" onclick="addCatPrompt('${sec.id}')">＋ 添加新板块</button>`;
+      html += `<button class="act-btn del" style="font-size:12px;margin-top:8px;padding:4px 0" onclick="deleteSection('${sec.id}')">🗑 删除「${esc(sec.title)}」</button>`;
+      html += `</div>`;
+    }
+    html += `</div>`;
+  });
+
+  html += `<button class="btn-primary dark" onclick="addSectionPrompt()">＋ 添加新大类</button>`;
+  html += `<button class="btn-primary red" style="margin-top:4px" onclick="resetTemplate()">↺ 恢复默认模板</button>`;
+  html += `</div>`;
+  el.innerHTML = html;
+}
+
+async function saveTemplate() {
+  try {
+    await api('/api/template', {method:'PUT', body:{template}});
+  } catch(e) { alert('保存模板失败：'+e.message); }
+}
+
+function addCatPrompt(secId) {
+  const name = prompt('新板块名称：');
+  if(!name?.trim()) return;
+  const hint = prompt('提示说明（可选，直接回车跳过）：') || '';
+  const group = prompt('所属分组（可选，如"下周工作规划"，直接回车跳过）：') || '';
+  const sec = template.find(s=>s.id===secId);
+  if(!sec) return;
+  sec.categories.push({id:uid(),name:name.trim(),hint:hint.trim()||undefined,group:group.trim()||undefined});
+  saveTemplate();
+  renderSettings();
+}
+
+function deleteCat(secId, catId) {
+  if(!confirm('确定删除此板块？')) return;
+  const sec = template.find(s=>s.id===secId);
+  if(!sec) return;
+  sec.categories = sec.categories.filter(c=>c.id!==catId);
+  saveTemplate();
+  renderSettings();
+}
+
+function addSectionPrompt() {
+  const title = prompt('新大类名称，如：学习与成长');
+  if(!title?.trim()) return;
+  template.push({id:uid(),title:title.trim(),categories:[]});
+  saveTemplate();
+  renderSettings();
+}
+
+function deleteSection(secId) {
+  if(!confirm('确定删除该大类及所有板块？')) return;
+  const idx = template.findIndex(s=>s.id===secId);
+  if(idx>=0) template.splice(idx,1);
+  settingsExpanded = null;
+  saveTemplate();
+  renderSettings();
+}
+
+async function resetTemplate() {
+  if(!confirm('恢复默认模板将覆盖当前设置，确定？')) return;
+  try {
+    const data = await api('/api/template', {method:'PUT', body:{template:null}});
+    template = data.template;
+    renderSettings();
+  } catch(e) { alert(e.message); }
+}
+
+// ═══════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════
+if (token) {
+  initApp();
+}
+</script>
+</body>
+</html>
